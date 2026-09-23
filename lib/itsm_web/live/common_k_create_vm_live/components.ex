@@ -1,4 +1,5 @@
 defmodule ItsmWeb.CommonKCreateVmLive.Components do
+  alias ItsmWeb.LiveUtils
   use ItsmWeb, :html
 
   attr :id, :string, required: true
@@ -163,7 +164,7 @@ defmodule ItsmWeb.CommonKCreateVmLive.Components do
           
           <p class="text-xs text-zinc-600 truncate px-1">{entry.client_name}</p>
           
-          <p class="text-xs text-zinc-400">{format_file_size(entry.client_size)}</p>
+          <p class="text-xs text-zinc-400">{LiveUtils.format_file_size(entry.client_size)}</p>
           
           <button
             type="button"

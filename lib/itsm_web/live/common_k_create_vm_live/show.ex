@@ -1,8 +1,6 @@
 defmodule ItsmWeb.CommonKCreateVmLive.Show do
   use ItsmWeb, :live_view
 
-  import ItsmWeb.CommonKCreateVmLive.Components
-
   alias Itsm.Comments
   alias Itsm.Comments.Comment
   alias Itsm.Requests

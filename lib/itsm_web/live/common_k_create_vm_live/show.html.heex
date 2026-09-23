@@ -1,66 +1,106 @@
-<Layouts.default current_scope={@current_scope} menu_title={gettext("My Request List")} flash={@flash}>
+<Layouts.default
+  current_scope={@current_scope}
+  menu_title={gettext("My Request List")}
+  flash={@flash}
+>
   <.header>
     {@request.category.name}
     <:subtitle>{gettext("Request ID")}: {@request.id}</:subtitle>
+    
     <:actions>
-      <.button :if={@request.requestor_id == @current_scope.user.id and @request.status == :validation} patch={~p"/common-k-create-vm/#{@request}/edit"} variant="primary">{gettext("Edit")}</.button>
-      <.button patch={~p"/common-k-create-vm/#{@request}/copy"} >{gettext("Copy")}</.button>
-      <.button patch={~p"/requests"} >
+      <.button
+        :if={@request.requestor_id == @current_scope.user.id and @request.status == :validation}
+        patch={~p"/common-k-create-vm/#{@request}/edit"}
+        variant="primary"
+      >{gettext("Edit")}</.button>
+      <.button patch={~p"/common-k-create-vm/#{@request}/copy"}>{gettext("Copy")}</.button>
+      <.button patch={~p"/requests"}>
         <.icon name="hero-arrow-left" />
       </.button>
     </:actions>
   </.header>
+  
   <div class="flex gap-6">
     <div class="flex-1">
       <.list>
         <:item title={gettext("Title")}>{@request.title}</:item>
+        
         <:item title={gettext("Description")}>{@request.description}</:item>
+        
         <:item title={gettext("Environment")}>
           <.common_code_label group="운영_구분" code={@request.env} />
         </:item>
-        <:item title={gettext("Status")}>{Workflow.status_label(:service_request, @request)}</:item>
-        <:item title={gettext("Due Date")}>
-          <div id={"due_date_#{@request.id}"} phx-hook="LocalTime.ToLocale" format="datetime" utc-value={@request.due_date} />
+        
+        <:item title={gettext("Status")}>
+          {Workflow.status_label(:service_request, @request)}
         </:item>
+        
+        <:item title={gettext("Due Date")}>
+          <div
+            id={"due_date_#{@request.id}"}
+            phx-hook="LocalTime.ToLocale"
+            format="datetime"
+            utc-value={@request.due_date}
+          />
+        </:item>
+        
         <:item title="Referenced Crew">
           <div class="flex flex-wrap items-center gap-3">
-            <CustomComponents.crew_tooltip :for={%{crew: crew} <- @request.crew_references} crew={crew} />
+            <CustomComponents.crew_tooltip
+              :for={%{crew: crew} <- @request.crew_references}
+              crew={crew}
+            />
           </div>
         </:item>
       </.list>
-
-      <div class="mt-8" :if={Enum.any?(@request.common_k_create_vms)} >
+      
+      <div :if={Enum.any?(@request.common_k_create_vms)} class="mt-8">
         <div lass="grid grid-cols-1 gap-4">
-          <div :for={{vm, index} <- Enum.with_index(@request.common_k_create_vms, 1)} class="card card-compact bg-base-100 shadow-sm border border-base-200" >
+          <div
+            :for={{vm, index} <- Enum.with_index(@request.common_k_create_vms, 1)}
+            class="card card-compact bg-base-100 shadow-sm border border-base-200"
+          >
             <div class="card-body">
               <div class="flex justify-between items-center border-b border-base-200 pb-2 mb-2">
                 <h3 class="card-title text-base font-bold text-primary">VM #{index}</h3>
-                <span class="badge badge-neutral text-xs">{vm.location}</span>
+                 <span class="badge badge-neutral text-xs">{vm.location}</span>
               </div>
+              
               <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 p-1">
                 <div class="flex flex-col gap-0.5">
                   <dt class="text-xs font-semibold opacity-60">호스트명</dt>
+                  
                   <dd class="text-sm font-medium">{vm.hostname}</dd>
                 </div>
+                
                 <div class="flex flex-col gap-0.5">
                   <dt class="text-xs font-semibold opacity-60">서비스명</dt>
+                  
                   <dd class="text-sm font-medium">{vm.service_name}</dd>
                 </div>
+                
                 <div class="flex flex-col gap-0.5">
                   <dt class="text-xs font-semibold opacity-60">OS 종류 / 버전</dt>
+                  
                   <dd class="text-sm font-medium">{vm.os_image} (v{vm.os_version})</dd>
                 </div>
+                
                 <div class="flex flex-col gap-0.5">
                   <dt class="text-xs font-semibold opacity-60">스펙 (CPU / Memory)</dt>
+                  
                   <dd class="text-sm font-medium">{vm.cpu} vCore / {vm.memory} GB</dd>
                 </div>
+                
                 <div class="flex flex-col gap-0.5 md:col-span-2">
                   <dt class="text-xs font-semibold opacity-60">{gettext("Is DMZ?")}</dt>
+                  
                   <dd class="text-sm">
                     <%= if vm.is_dmz_zone in [true, "true", "Y"] do %>
                       <span class="badge badge-error badge-sm font-semibold">DMZ Zone</span>
                     <% else %>
-                      <span class="badge badge-success badge-sm font-semibold">{gettext("Internal")}</span>
+                      <span class="badge badge-success badge-sm font-semibold">{gettext(
+                        "Internal"
+                      )}</span>
                     <% end %>
                   </dd>
                 </div>
@@ -69,13 +109,183 @@
           </div>
         </div>
       </div>
-
-      <ImageViewerComponent.viewer id="request_image" images={@streams.attachments} image_count={@attachments_count} show_delete?={@live_action == :edit} />
-      <.comments_section streams={@streams} />
-      <.comment_form :if={@request.status not in [:closed, :rejected]} form={@form} uploads={@uploads} />
+      
+      <ImageViewerComponent.viewer
+        id="request_image"
+        images={@streams.attachments}
+        image_count={@attachments_count}
+        show_delete?={@live_action == :edit}
+      />
+      <div class="mx-auto p-4 space-y-6">
+        <!-- ==================== 1. 댓글 목록 영역 ==================== -->
+        <div class="space-y-4">
+          <h3 class="font-bold text-lg flex items-center gap-2">
+            {gettext("Activity & Comments")}<span class="badge badge-primary badge-sm">4</span>
+          </h3>
+          
+          <div :for={{id, comment} <- @streams.comment} id="comments" class="space-y-3">
+            <!-- [댓글 1] 첨부파일이 있는 댓글 -->
+            <div class="card bg-base-100 border border-base-200 p-4 shadow-sm">
+              <div class="flex gap-3 items-start">
+                <div class="avatar avatar-placeholder">
+                  <div class="bg-primary text-neutral-content w-8 rounded-full uppercase">
+                    <span class="text-xs">{String.first(comment.user.display_name)}</span>
+                  </div>
+                </div>
+                
+                <div class="flex-1 space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-sm">{comment.user.display_name}</span>
+                    <span
+                      id={"comment-#{id}-timestamp"}
+                      class="text-xs text-base-content/50"
+                      phx-hook="LocalTime.ToLocale"
+                      utc-value={comment.inserted_at}
+                    ></span>
+                  </div>
+                  
+                  <p class="text-sm">{comment.comment}</p>
+                  <!-- 첨부파일 영역 -->
+                  <div class="pt-2">
+                    <div
+                      :for={attachment <- comment.attachments}
+                      phx-click="view_attachment"
+                      phx-value-filename={attachment.filename}
+                      phx-value-id={attachment.id}
+                      class="inline-flex items-center gap-2 bg-base-200 hover:bg-base-300 px-3 py-1.5 rounded-lg text-xs cursor-pointer border border-base-300"
+                    >
+                      <.icon name="hero-paper-clip" />
+                      <span class="font-medium">{attachment.filename}</span>
+                      <span class="text-base-content/50">({LiveUtils.format_file_size(
+                        attachment.byte_size
+                      )})</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 구분선 -->
+        <div class="divider my-2"></div>
+        <!-- ==================== 2. 하단 댓글 작성 폼 ==================== -->
+        <div class="card bg-base-100 border border-base-300 p-4 shadow-md">
+          <.form
+            :if={@request.status not in [:closed, :rejected]}
+            for={@form}
+            id="comment-form"
+            phx-change="validate"
+            phx-submit="save"
+            class="space-y-3"
+          >
+            <div class="flex items-start gap-3">
+              <!-- 현재 로그인한 사용자 아바타 -->
+              <div class="avatar avatar-placeholder">
+                <div class="bg-accent text-accent-content rounded-full w-9 h-9">
+                  <span class="text-xs font-bold uppercase">{String.first(
+                    @current_scope.user.display_name
+                  )}</span>
+                </div>
+              </div>
+              
+              <div class="flex-1 space-y-3">
+                <!-- 텍스트 입력창 -->
+                <.input
+                  field={@form[:comment]}
+                  class="textarea textarea-bordered w-full resize-none focus:textarea-primary text-sm"
+                  rows="3"
+                  placeholder="Comment..."
+                />
+                <!-- 파일 첨부 및 버튼 영역 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <!-- daisyUI file-input -->
+                  <div class="flex items-center gap-2">
+                    <!-- daisyUI file-input을 내장한 LiveView 업로드 -->
+                    <label class="cursor-pointer">
+                      <.live_file_input
+                        upload={@uploads.attachment}
+                        class="file-input file-input-bordered file-input-sm file-input-primary text-xs w-full max-w-xs cursor-pointer"
+                      />
+                    </label>
+                    <!-- 선택된 파일 개수 표시 -->
+                    <span
+                      :if={length(@uploads.attachment.entries) > 0}
+                      class="badge badge-primary badge-sm font-semibold"
+                    >
+                      {length(@uploads.attachment.entries)}개 선택됨
+                    </span>
+                  </div>
+                  <!-- 등록 버튼 -->
+                  <.button
+                    phx-disable-with="Saving..."
+                    class="btn btn-primary btn-sm px-4 min-h-0 h-8"
+                  >
+                    Add Comment
+                  </.button>
+                </div>
+              </div>
+            </div>
+            
+            <p
+              :for={err <- upload_errors(@uploads.attachment)}
+              class="mt-1.5 flex gap-2 items-center text-sm text-error"
+            >
+              <.icon name="hero-exclamation-circle" class="size-5" /> {Phoenix.Naming.humanize(
+                err
+              )}
+            </p>
+            
+            <div
+              :if={length(@uploads.attachment.entries) > 0}
+              class="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4"
+            >
+              <div
+                :for={entry <- @uploads.attachment.entries}
+                class="card card-compact relative bg-base-100 border border-base-300 p-2 shadow-sm group"
+              >
+                <!-- 이미지 미리보기 영역 -->
+                <figure class="aspect-square bg-base-200 rounded-lg overflow-hidden mb-2">
+                  <.live_img_preview entry={entry} class="w-full h-full object-cover" />
+                </figure>
+                <!-- 파일 정보 -->
+                <div class="px-1 space-y-0.5">
+                  <p class="text-xs font-medium text-base-content truncate">
+                    {entry.client_name}
+                  </p>
+                  
+                  <p class="text-[10px] text-base-content/60">
+                    {LiveUtils.format_file_size(entry.client_size)}
+                  </p>
+                </div>
+                <!-- 삭제 버튼 -->
+                <button
+                  type="button"
+                  phx-click="cancel-upload"
+                  phx-value-ref={entry.ref}
+                  class="btn btn-circle btn-xs btn-error absolute -top-2 -right-2 shadow-md text-white min-h-0 h-5 w-5 border-none"
+                >
+                  <.icon name="hero-x-mark" class="w-3 h-3" />
+                </button>
+                <!-- 업로드 에러 표시 -->
+                <p
+                  :for={err <- upload_errors(@uploads.attachment, entry)}
+                  class="mt-1.5 flex items-center gap-1 text-xs text-error"
+                >
+                  <.icon name="hero-exclamation-circle" class="w-4 h-4 shrink-0" />
+                  <span>{Phoenix.Naming.humanize(err)}</span>
+                </p>
+              </div>
+            </div>
+          </.form>
+        </div>
+      </div>
     </div>
-
-    <.live_component module={ItsmWeb.Components.WorkflowSidebar} id="workflow-sidebar" workflow_type={:service_request} resource={@request} />
+    
+    <.live_component
+      module={ItsmWeb.Components.WorkflowSidebar}
+      id="workflow-sidebar"
+      workflow_type={:service_request}
+      resource={@request}
+    />
   </div>
-
 </Layouts.default>
