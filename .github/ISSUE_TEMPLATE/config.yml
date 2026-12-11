@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 프로젝트 문서 / 가이드
+    url: https://github.com/ohswallow/itsm/wiki
+    about: 이슈를 등록하기 전에 기존 가이드나 문서를 먼저 확인해 주세요.

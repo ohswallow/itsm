@@ -24,6 +24,7 @@ defmodule ItsmWeb.Router do
     plug :accepts, ["json", "scim+json"]
     plug ExScimPhoenix.Plugs.ScimContentType
     plug ExScimPhoenix.Plugs.ScimAuth
+    plug ItsmWeb.NormalizeScimPath
   end
 
   scope "/", ItsmWeb do

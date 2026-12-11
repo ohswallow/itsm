@@ -57,9 +57,9 @@ defmodule Itsm.Scim.User do
     timestamps(type: :utc_datetime)
   end
 
-  @required_fields ~w(external_id user_name)a
+  @required_fields ~w(user_name)a
   @optional_fields ~w(
-    version name display_name nick_name profile_url title user_type
+    external_id version name display_name nick_name profile_url title user_type
     preferred_language locale timezone active password
     emails phone_numbers ims photos addresses entitlements roles x509_certificates employee_number
     organization organization_code department department_code user_status attributes manager
@@ -69,11 +69,11 @@ defmodule Itsm.Scim.User do
   def changeset(scim_user, attrs) do
     scim_user
     |> cast(attrs, @required_fields ++ @optional_fields)
-    |> validate_required(@required_fields)
-    |> unique_constraint(:external_id)
+    # |> validate_required(@required_fields)
     |> unique_constraint(:user_name)
     |> put_change(:version, Ecto.UUID.autogenerate())
-    |> maybe_hash_password()
+
+    # |> maybe_hash_password()
   end
 
   defp maybe_hash_password(changeset) do
