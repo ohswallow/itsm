@@ -4,7 +4,7 @@ defmodule Itsm.Repo.Migrations.CreateScimSchema do
   def change do
     create table(:scim_users, primary_key: false) do
       add :id, :binary_id, primary_key: true, doc: "common readOnly"
-      add :external_id, :string, null: false, doc: "common readWrite"
+      add :external_id, :string, doc: "common readWrite"
       add :version, :string, null: false, doc: "common readOnly"
       add :user_name, :string, null: false, doc: "core readWrite"
       add :name, :map, doc: "core readWrite"
@@ -46,12 +46,11 @@ defmodule Itsm.Repo.Migrations.CreateScimSchema do
       timestamps(type: :utc_datetime)
     end
 
-    create unique_index(:scim_users, [:external_id])
     create unique_index(:scim_users, [:user_name])
 
     create table(:scim_groups, primary_key: false) do
       add :id, :binary_id, primary_key: true, doc: "common readOnly"
-      add :external_id, :string, null: false, doc: "common readWrite"
+      add :external_id, :string, doc: "common readWrite"
       add :version, :string, null: false, doc: "common readOnly"
       add :display_name, :string, null: false, doc: "core readWrite"
       add :value, :string
@@ -63,20 +62,17 @@ defmodule Itsm.Repo.Migrations.CreateScimSchema do
       timestamps(type: :utc_datetime)
     end
 
-    create unique_index(:scim_groups, [:external_id])
     create unique_index(:scim_groups, [:display_name])
 
     create table(:scim_group_references, primary_key: false) do
-      add :scim_group_id, references(:scim_groups, type: :uuid, on_delete: :delete_all),
-        null: false
-
-      add :scim_user_id, references(:scim_users, type: :uuid, on_delete: :delete_all), null: false
+      add :group_id, references(:scim_groups, type: :uuid, on_delete: :delete_all), null: false
+      add :user_id, references(:scim_users, type: :uuid, on_delete: :delete_all), null: false
 
       timestamps(type: :utc_datetime)
     end
 
-    create unique_index(:scim_group_references, [:scim_group_id, :scim_user_id])
+    create unique_index(:scim_group_references, [:group_id, :user_id])
 
-    create index(:scim_group_references, [:scim_user_id])
+    create index(:scim_group_references, [:user_id])
   end
 end

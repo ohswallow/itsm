@@ -4,13 +4,34 @@ defmodule Itsm.Scim.StorageAdapter do
   import Ecto.Query, warn: false
 
   @impl true
-  defdelegate get_user(id, scope), to: ExScimEcto.StorageAdapter
+  def get_user(id, scope) do
+    case ExScimEcto.StorageAdapter.get_user(id, scope) do
+      {:ok, domain_user} ->
+        mod_domain_user =
+          Map.get(domain_user, :attributes, [])
+          |> Enum.map(&map_to_keyword_list(&1))
+          |> Map.new()
+          |> Map.merge(domain_user)
+
+        {:ok, mod_domain_user}
+
+      error ->
+        error
+    end
+  end
+
   @impl true
   defdelegate list_users(filter, sort, pagination, scope), to: ExScimEcto.StorageAdapter
   @impl true
   defdelegate create_user(domain_user, scope), to: ExScimEcto.StorageAdapter
+
   @impl true
-  defdelegate update_user(id, domain_user, scope), to: ExScimEcto.StorageAdapter
+  def update_user(id, domain_user, scope) do
+    mod_domain_user = update_attributes_to_storage(domain_user)
+
+    ExScimEcto.StorageAdapter.update_user(id, mod_domain_user, scope)
+  end
+
   @impl true
   defdelegate delete_user(id, scope), to: ExScimEcto.StorageAdapter
   @impl true
@@ -139,5 +160,32 @@ defmodule Itsm.Scim.StorageAdapter do
 
   defp drop_nils(map) do
     map |> Enum.reject(fn {_k, v} -> is_nil(v) end) |> Map.new()
+  end
+
+  defp map_to_keyword_list(%{"name" => k, "value" => v}), do: {String.to_atom(k), v}
+  defp map_to_keyword_list(%{"name" => k}), do: {String.to_atom(k), nil}
+
+  defp filter_mod_attributes(domain_user) do
+    user_fields =
+      Map.from_struct(%Itsm.Scim.User{}) |> Enum.map(fn {k, _v} -> k end)
+
+    domain_user
+    |> Map.from_struct()
+    |> Map.drop(user_fields)
+    |> Enum.reduce(Map.new(), fn {k, v}, acc -> Map.put(acc, Atom.to_string(k), v) end)
+  end
+
+  defp update_attributes_to_storage(domain_user) do
+    mod_attributes = filter_mod_attributes(domain_user)
+
+    updated_attributes =
+      Enum.map(domain_user.attributes, fn attr ->
+        case Map.fetch(mod_attributes, attr["name"]) do
+          {:ok, new_val} -> Map.put(attr, "value", new_val)
+          :error -> attr
+        end
+      end)
+
+    Map.put(domain_user, :attributes, updated_attributes)
   end
 end

@@ -19,16 +19,23 @@ defmodule Itsm.Scim.AuthAdapter do
 
   def introspect(access_token) when is_binary(access_token) do
     case request_validate_token(access_token) do
-      {:ok, %Req.Response{status: 200, body: %{"active" => true} = body}} ->
-        user =
-          Itsm.Accounts.get_user_by_employee_number(body.username) |> Itsm.Repo.preload(:roles)
-
+      {:ok, %Req.Response{status: 200, body: %{"active" => true, "username" => username}}} ->
         scopes =
-          if Enum.any?(user.roles, &(&1.name == "admin")),
-            do: ["scim:read", "scim:write"],
-            else: []
+          case Itsm.Accounts.get_user_by_employee_number(username) do
+            %Itsm.Accounts.User{} = user ->
+              user = Itsm.Repo.preload(user, :roles)
 
-        scope = %ExScim.Scope{id: body.username, scopes: scopes}
+              if Enum.any?(user.roles, &(&1.name == "admin")) do
+                ["scim:read", "scim:write"]
+              else
+                []
+              end
+
+            _ ->
+              []
+          end
+
+        scope = %ExScim.Scope{id: username, scopes: scopes}
         {:ok, scope}
 
       {:ok, %Req.Response{status: 200, body: %{"active" => false} = body}} ->

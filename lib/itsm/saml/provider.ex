@@ -3,7 +3,7 @@ defmodule Itsm.Saml.Provider do
     [
       %{
         id: "onepass-sp",
-        entity_id: "kbbank-sqe-itsm",
+        entity_id: "sqe-itsm",
         certfile: config(:cert_path),
         keyfile: config(:key_path)
       }

@@ -1,0 +1,49 @@
+name: ✨ Feature / Enhancement
+description: 새로운 기능 추가나 기존 로직·UI 개선을 제안합니다.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: 분류
+      options:
+        - 신규 기능 (New Feature)
+        - 기능 개선 (Enhancement)
+        - 리팩토링 / 성능 개선 (Refactoring)
+        - 인프라 / 설정 (Infra & Config)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 배경 및 해결하려는 문제
+      description: 현재 불편한 점이나 이 작업이 필요한 이유를 설명해 주세요.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 제안 내용
+      description: 원하는 기능의 동작 방식이나 개선 방향을 구체적으로 적어 주세요.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 완료 기준 (Acceptance Criteria)
+      description: 어떤 조건이 충족되면 이 이슈를 완료로 볼 수 있는지 체크리스트로 적어 주세요.
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 참고 사항 / 영향 범위
+      description: 권한, 보안, DB 변경, 외부 연동 등 함께 고려해야 할 사항이 있다면 적어 주세요.

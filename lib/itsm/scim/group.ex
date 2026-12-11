@@ -16,7 +16,7 @@ defmodule Itsm.Scim.Group do
     field :active, :string
     field :description, :string
 
-    has_many :group_reference, Itsm.Scim.GroupReference, foreign_key: :scim_group_id
+    has_many :group_reference, Itsm.Scim.GroupReference, foreign_key: :group_id
 
     many_to_many :members, Itsm.Scim.User,
       join_through: Itsm.Scim.GroupReference,
@@ -26,15 +26,14 @@ defmodule Itsm.Scim.Group do
     timestamps(type: :utc_datetime)
   end
 
-  @required_fields ~w(external_id display_name)a
+  @required_fields ~w(display_name)a
   @optional_fields ~w(external_id version meta_created meta_last_modified value group_type active description)a
 
   def changeset(scim_group, attrs) do
     changeset =
       scim_group
       |> cast(attrs, @required_fields ++ @optional_fields)
-      |> validate_required(@required_fields)
-      |> unique_constraint(:external_id)
+      # |> validate_required(@required_felds)
       |> unique_constraint(:display_name)
       |> put_change(:version, Ecto.UUID.autogenerate())
 
@@ -48,6 +47,7 @@ defmodule Itsm.Scim.Group do
     member_attrs
     |> Enum.map(fn
       %{"value" => id} -> Ecto.put_meta(%Itsm.Scim.User{id: id}, state: :loaded)
+      %{id: _, user_name: _} = user_map -> struct(Itsm.Scim.User, user_map)
       _ -> nil
     end)
     |> Enum.reject(&is_nil/1)

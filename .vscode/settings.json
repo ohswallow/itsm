@@ -12,6 +12,12 @@
     "editor.formatOnSave": true,
     "editor.defaultFormatter": "JakeBecker.elixir-ls"
   },
+
+  "[phoenix-heex]": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "JakeBecker.elixir-ls"
+  },
+
   "emmet.includeLanguages": {
     "elixir": "html",
     "phoenix-heex": "html"
@@ -41,7 +47,8 @@
     ".vscode": true,
     "deps": true,
     "_build": true,
-    ".elixir_ls": true
+    ".elixir_ls": true,
+    ".github": true
   },
   "elixirLS.dialyzerWarnOpts": [
 	"no_opaque"

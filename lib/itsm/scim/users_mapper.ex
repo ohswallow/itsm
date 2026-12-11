@@ -14,11 +14,15 @@ defmodule Itsm.Scim.UsersMapper do
        active: Map.get(scim_data, "active", true),
        name: scim_data["name"],
        display_name: scim_data["displayName"],
+       password: scim_data["password"],
        emails: scim_data["emails"] || [],
+       user_type: scim_data["userType"],
+       phone_numbers: scim_data["phoneNumbers"],
        schemas: scim_data["schemas"] || [@scim_core_schema],
        meta_created: parse_datetime(get_in(scim_data, ["meta", "created"])),
        meta_last_modified: parse_datetime(get_in(scim_data, ["meta", "lastModified"]))
-     }}
+     }
+     |> from_scim_enterprise_extension(scim_data[@scim_enterprise_schema])}
   end
 
   @impl true
@@ -73,6 +77,24 @@ defmodule Itsm.Scim.UsersMapper do
     |> Map.new()
   end
 
+  defp from_scim_enterprise_extension(map, scim_data) do
+    map
+    |> Map.put(:employee_number, scim_data["employeeNumber"])
+    |> Map.put(:organization, scim_data["organization"])
+    |> Map.put(:organization_code, scim_data["organizationCode"])
+    |> Map.put(:department, scim_data["department"])
+    |> Map.put(:department_code, scim_data["departmentCode"])
+    |> Map.put(:user_status, scim_data["userStatus"])
+    |> Map.put(:attributes, scim_data["attributes"])
+    |> Map.put(:manager, scim_data["manager"])
+    |> Map.put(:cost_center, scim_data["costCenter"])
+    |> Map.put(:division, scim_data["division"])
+    |> Map.put(:site, scim_data["site"])
+    |> Map.put(:location, scim_data["location"])
+    |> Map.put(:startdate, scim_data["startdate"])
+    |> Map.put(:enddate, scim_data["enddate"])
+  end
+
   defp maybe_put_enterprise_extension(scim_data, enterprise_ext) when enterprise_ext == %{} do
     scim_data
   end
@@ -84,6 +106,7 @@ defmodule Itsm.Scim.UsersMapper do
   defp format_groups(%{groups: groups}) when is_list(groups) do
     Enum.map(groups, fn group ->
       %{
+        "name" => group.display_name,
         "value" => group.id,
         "display" => group.display_name,
         "type" => "Group",

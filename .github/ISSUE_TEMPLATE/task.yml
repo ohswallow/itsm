@@ -1,0 +1,43 @@
+name: 📋 Task / Spike
+description: 리팩토링, 환경 설정, 기술 검증(PoC), 문서 작업 등을 등록합니다.
+title: "[Task] "
+labels: ["task"]
+body:
+  - type: dropdown
+    id: task_type
+    attributes:
+      label: 작업 유형
+      options:
+        - 리팩토링 / 코드 정리
+        - 인프라 / 배포 / 설정
+        - 기술 검증 (PoC / Spike)
+        - 문서화 / 가이드
+        - 기타 작업
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: 작업 목표
+      description: 이번 이슈에서 달성해야 하는 구체적인 목표를 적어 주세요.
+    validations:
+      required: true
+
+  - type: textarea
+    id: checklist
+    attributes:
+      label: 세부 작업 체크리스트
+      description: 진행할 단계별 작업을 체크리스트로 정리해 주세요.
+      value: |
+        - [ ] 사전 확인 및 영향도 검토
+        - [ ] 작업 수행 (구현 / 설정 / 문서 작성)
+        - [ ] 테스트 및 동작 검증
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: 참고 자료 / 메모
+      description: 관련 이슈 번호, 문서 링크, 명령어, 설정 값 등 참고할 내용을 적어 주세요.
