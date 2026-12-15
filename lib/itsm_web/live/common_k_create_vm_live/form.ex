@@ -17,10 +17,10 @@ defmodule ItsmWeb.CommonKCreateVmLive.Form do
     {:ok,
      socket
      |> LiveUtils.allow_uploads()
+     |> assign(:menu_title, Gettext.gettext(ItsmWeb.Gettext, "Service Request"))
      |> assign_new(:conflict, fn -> false end)
      |> assign_new(:conflict_msg, fn -> nil end)
      |> assign(:form, to_form(Requests.change_request(%Request{})))
-     |> assign(:selected_attachment, nil)
      |> assign_new_options()}
   end
 
@@ -117,6 +117,7 @@ defmodule ItsmWeb.CommonKCreateVmLive.Form do
     attachments = Attachments.get_list_attachments(request)
 
     socket
+    |> assign(:menu_title, Gettext.gettext(ItsmWeb.Gettext, "My Request List"))
     |> assign(:page_title, "Edit Request")
     |> assign(:request, request)
     |> assign(:form, to_form(Requests.change_request(request)))
@@ -128,6 +129,7 @@ defmodule ItsmWeb.CommonKCreateVmLive.Form do
     request = Requests.get_request!(id)
 
     socket
+    |> assign(:menu_title, Gettext.gettext(ItsmWeb.Gettext, "My Request List"))
     |> assign(:page_title, "New Request")
     |> assign(:request, request)
     |> assign(:form, to_form(Requests.change_request(request)))

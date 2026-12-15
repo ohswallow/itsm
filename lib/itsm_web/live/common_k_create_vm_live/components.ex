@@ -1,4 +1,5 @@
 defmodule ItsmWeb.CommonKCreateVmLive.Components do
+  alias ItsmWeb.LiveUtils
   use ItsmWeb, :html
 
   attr :id, :string, required: true
@@ -42,7 +43,7 @@ defmodule ItsmWeb.CommonKCreateVmLive.Components do
         <div class="p-2 bg-white">
           <p class="text-xs text-zinc-700 truncate">{@attachment.filename}</p>
           
-          <p class="text-xs text-zinc-400">{format_file_size(@attachment.byte_size)}</p>
+          <p class="text-xs text-zinc-400">{LiveUtils.format_file_size(@attachment.byte_size)}</p>
         </div>
         
         <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -76,41 +77,48 @@ defmodule ItsmWeb.CommonKCreateVmLive.Components do
     """
   end
 
+  attr :id, :string, required: true
+  attr :comment, Itsm.Comments.Comment, required: true
+  attr :on_click, :string, default: "view_comment_file"
+  attr :file_viewer_id, :string, default: "file_viewer"
+
   def comment_item(assigns) do
     ~H"""
-    <div class="space-y-4 mb-6" id={@id}>
-      <div class="flex-1">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="font-semibold text-slate-900">{@comment.user.display_name}</span>
-          <span
-            id={"comment-#{@id}-timestamp"}
-            class="text-xs text-slate-500"
-            phx-hook="LocalTime.ToLocale"
-            utc-value={@comment.inserted_at}
-          ></span>
-        </div>
-        
-        <div class="bg-slate-50 rounded-lg p-3">
-          <p class="text-sm text-slate-700 whitespace-pre-wrap">{@comment.comment}</p>
+    <div id={@id} class="space-y-3">
+      <!-- [댓글 1] 첨부파일이 있는 댓글 -->
+      <div class="card bg-base-100 border border-base-200 p-4 shadow-sm">
+        <div class="flex gap-3 items-start">
+          <div class="avatar avatar-placeholder">
+            <div class="bg-secondary text-secondary-content w-8 rounded-full uppercase">
+              <span class="text-xs">{String.first(@comment.user.display_name)}</span>
+            </div>
+          </div>
           
-          <div :if={Enum.any?(@comment.attachments)} class="mt-3 pt-2 border-t border-slate-200">
-            <p class="text-xs text-slate-400 mb-2 font-medium">Attachments</p>
+          <div class="flex-1 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm">{@comment.user.display_name}</span>
+              <span
+                id={"comment-#{@id}-timestamp"}
+                class="text-xs text-base-content/50"
+                phx-hook="LocalTime.ToLocale"
+                utc-value={@comment.inserted_at}
+              ></span>
+            </div>
             
-            <div class="flex flex-wrap gap-2">
+            <p class="text-sm">{@comment.comment}</p>
+            <!-- 첨부파일 영역 -->
+            <div class="pt-2">
               <div
                 :for={attachment <- @comment.attachments}
-                phx-click="view_attachment"
-                phx-value-filename={attachment.filename}
-                phx-value-id={attachment.id}
-                class="group flex items-center gap-2 bg-white border border-slate-200 rounded px-2 py-1.5 hover:border-blue-400 hover:shadow-sm transition-all cursor-pointer"
+                phx-click={@on_click}
+                phx-value-view-file-id={attachment.id}
+                phx-value-view-filename={attachment.filename}
+                phx-value-file-viewer-id={@file_viewer_id}
+                class="inline-flex items-center gap-2 bg-base-200 hover:bg-base-300 px-3 py-1.5 rounded-lg text-xs cursor-pointer border border-base-300"
               >
-                <div class="bg-blue-50 text-blue-600 rounded p-0.5">
-                  <.icon name="hero-paper-clip" class="w-3 h-3" />
-                </div>
-                
-                <span class="text-xs text-slate-600 group-hover:text-blue-600 max-w-[158px] truncate">
-                  {attachment.filename}
-                </span>
+                <.icon name="hero-paper-clip" />
+                <span class="font-medium">{attachment.filename}</span>
+                <span class="text-base-content/50">({LiveUtils.format_file_size(attachment.byte_size)})</span>
               </div>
             </div>
           </div>
@@ -163,7 +171,7 @@ defmodule ItsmWeb.CommonKCreateVmLive.Components do
           
           <p class="text-xs text-zinc-600 truncate px-1">{entry.client_name}</p>
           
-          <p class="text-xs text-zinc-400">{format_file_size(entry.client_size)}</p>
+          <p class="text-xs text-zinc-400">{LiveUtils.format_file_size(entry.client_size)}</p>
           
           <button
             type="button"
@@ -183,6 +191,121 @@ defmodule ItsmWeb.CommonKCreateVmLive.Components do
         </div>
       </div>
     </.form>
+    """
+  end
+
+  attr :id, :string, default: "comment-form"
+  attr :writer_name, :string, required: true, doc: "댓글 작성자 이름"
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :comment_field, :atom, default: :comment
+  attr :upload, Phoenix.LiveView.UploadConfig, required: true
+  attr :rest, :global
+
+  def comment_form_daisy_ui(assigns) do
+    ~H"""
+    <div class="card bg-base-100 border border-base-300 p-4 shadow-md">
+      <.form
+        for={@form}
+        id={@id}
+        {@rest}
+        class="space-y-3"
+      >
+        <div class="flex items-start gap-3">
+          <!-- 현재 로그인한 사용자 아바타 -->
+          <div class="avatar avatar-placeholder">
+            <div class="bg-primary text-primary-content rounded-full w-9 h-9">
+              <span class="text-xs font-bold uppercase">{String.first(@writer_name)}</span>
+            </div>
+          </div>
+          
+          <div class="flex-1 space-y-3">
+            <!-- 텍스트 입력창 -->
+            <.input
+              field={@form[@comment_field]}
+              class="textarea textarea-bordered w-full resize-none focus:textarea-primary text-sm"
+              rows="3"
+              placeholder="Comment..."
+            />
+            <!-- 파일 첨부 및 버튼 영역 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <!-- daisyUI file-input -->
+              <div class="flex items-center gap-2">
+                <!-- daisyUI file-input을 내장한 LiveView 업로드 -->
+                <label class="cursor-pointer">
+                  <.live_file_input
+                    upload={@upload}
+                    class="file-input file-input-bordered file-input-sm file-input-primary text-xs w-full max-w-xs cursor-pointer"
+                  />
+                </label>
+                <!-- 선택된 파일 개수 표시 -->
+                <span
+                  :if={length(@upload.entries) > 0}
+                  class="badge badge-primary badge-sm font-semibold"
+                >
+                  {length(@upload.entries)}개 선택됨
+                </span>
+              </div>
+              <!-- 등록 버튼 -->
+              <.button
+                phx-disable-with="Saving..."
+                class="btn btn-primary btn-sm px-4 min-h-0 h-8"
+              >
+                Add Comment
+              </.button>
+            </div>
+          </div>
+        </div>
+        
+        <p
+          :for={err <- upload_errors(@upload)}
+          class="mt-1.5 flex gap-2 items-center text-sm text-error"
+        >
+          <.icon name="hero-exclamation-circle" class="size-5" /> {Phoenix.Naming.humanize(err)}
+        </p>
+        
+        <div
+          :if={length(@upload.entries) > 0}
+          class="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4"
+        >
+          <div
+            :for={entry <- @upload.entries}
+            class="card card-compact relative bg-base-100 border border-base-300 p-2 shadow-sm group"
+          >
+            <!-- 이미지 미리보기 영역 -->
+            <figure class="aspect-square bg-base-200 rounded-lg overflow-hidden mb-2">
+              <.live_img_preview entry={entry} class="w-full h-full object-cover" />
+            </figure>
+            <!-- 파일 정보 -->
+            <div class="px-1 space-y-0.5">
+              <p class="text-xs font-medium text-base-content truncate">
+                {entry.client_name}
+              </p>
+              
+              <p class="text-[10px] text-base-content/60">
+                {LiveUtils.format_file_size(entry.client_size)}
+              </p>
+            </div>
+            <!-- 삭제 버튼 -->
+            <button
+              type="button"
+              phx-click="cancel-upload"
+              phx-value-ref={entry.ref}
+              class="btn btn-circle btn-xs btn-error absolute -top-2 -right-2 shadow-md text-white min-h-0 h-5 w-5 border-none"
+            >
+              <.icon name="hero-x-mark" class="w-3 h-3" />
+            </button>
+            <!-- 업로드 에러 표시 -->
+            <p
+              :for={err <- upload_errors(@upload, entry)}
+              class="mt-1.5 flex items-center gap-1 text-xs text-error"
+            >
+              <.icon name="hero-exclamation-circle" class="w-4 h-4 shrink-0" />
+              <span>{Phoenix.Naming.humanize(err)}</span>
+            </p>
+          </div>
+        </div>
+      </.form>
+    </div>
     """
   end
 
@@ -210,7 +333,30 @@ defmodule ItsmWeb.CommonKCreateVmLive.Components do
     """
   end
 
-  defp format_file_size(bytes) when bytes < 1024, do: "#{bytes} B"
-  defp format_file_size(bytes) when bytes < 1024 * 1024, do: "#{round(bytes / 1024)} KB"
-  defp format_file_size(bytes), do: "#{round(bytes / (1024 * 1024))} MB"
+  attr :id, :string, default: "file_viewer"
+  attr :view_file_id, :string, required: true
+  attr :view_filename, :string, required: true
+
+  def file_viewer(assigns) do
+    ~H"""
+    <.daisy_modal :if={@view_file_id not in [nil, ""]} id={@id} title={@view_filename}>
+      <div class="text-center">
+        <img
+          src={~p"/attachments/download/#{@view_file_id}"}
+          alt={@view_filename}
+          class="max-h-[80vh] mx-auto rounded-lg object-contain"
+        />
+        <div class="mt-4 flex items-center justify-center gap-4">
+          <.button
+            href={~p"/attachments/download/#{@view_file_id}"}
+            download={@view_filename}
+            class="link link-primary link-hover flex items-center gap-1 text-sm "
+          >
+            <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("DownLoad")}
+          </.button>
+        </div>
+      </div>
+    </.daisy_modal>
+    """
+  end
 end
