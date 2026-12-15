@@ -24,7 +24,9 @@ defmodule ItsmWeb.ImageViewerComponent do
     ~H"""
     <div>
       <div :if={@image_count > 0} class="mt-8">
-        <h2 class="text-lg font-semibold text-zinc-700 mb-4">첨부파일 ({@image_count})</h2>
+        <h2 class="text-lg font-semibold text-base-content mb-4">
+          첨부파일 ({@image_count})
+        </h2>
         
         <div
           id={"#{@id}_img_container"}
@@ -85,7 +87,7 @@ defmodule ItsmWeb.ImageViewerComponent do
           </div>
         </div>
         
-        <.daisy_modal id={"modal-#{@id}"} title={@filename}>
+        <.daisy_modal :if={@file_id not in [nil, ""]} id={"modal-#{@id}"} title={@filename}>
           <div class="text-center">
             <img
               src={~p"/attachments/download/#{@file_id}"}

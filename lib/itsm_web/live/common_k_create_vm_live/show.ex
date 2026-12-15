@@ -1,8 +1,6 @@
 defmodule ItsmWeb.CommonKCreateVmLive.Show do
   use ItsmWeb, :live_view
 
-  import ItsmWeb.CommonKCreateVmLive.Components
-
   alias Itsm.Comments
   alias Itsm.Comments.Comment
   alias Itsm.Requests
@@ -11,12 +9,15 @@ defmodule ItsmWeb.CommonKCreateVmLive.Show do
   alias Itsm.Attachments
   alias Itsm.Attachments.Attachment
   alias Itsm.Workflow
+  alias ItsmWeb.CustomComponents
   alias ItsmWeb.ImageViewerComponent
 
   def mount(_params, _session, socket) do
     {:ok,
      socket
      |> assign(:form, to_form(Comments.change_comment(%Comment{})))
+     |> assign(:view_file_id, nil)
+     |> assign(:view_filename, nil)
      |> LiveUtils.allow_uploads()}
   end
 
@@ -36,7 +37,6 @@ defmodule ItsmWeb.CommonKCreateVmLive.Show do
      socket
      |> assign(:page_title, "Show Request")
      |> assign(:request, request)
-     |> assign(:selected_attachment, nil)
      |> assign(:attachments_count, length(attachments))
      |> stream(:attachments, attachments, reset: true)
      |> stream(:comments, Comments.list_comments_by_resource(Requests.get_request!(id)),
@@ -44,14 +44,6 @@ defmodule ItsmWeb.CommonKCreateVmLive.Show do
      )
      |> Itsm.PubSub.Helper.subscribe(Requests, id: id)
      |> Itsm.PubSub.Helper.subscribe(Attachments)}
-  end
-
-  def handle_event("view_attachment", %{"id" => id, "filename" => filename}, socket) do
-    {:noreply, assign(socket, :selected_attachment, %{id: id, filename: filename})}
-  end
-
-  def handle_event("close_attachment", _, socket) do
-    {:noreply, assign(socket, :selected_attachment, nil)}
   end
 
   def handle_event("validate", %{"comment" => comment_params}, socket) do
@@ -84,6 +76,21 @@ defmodule ItsmWeb.CommonKCreateVmLive.Show do
 
   def handle_event("cancel-upload", %{"ref" => ref}, socket) do
     {:noreply, cancel_upload(socket, :attachment, ref)}
+  end
+
+  def handle_event(
+        "view_comment_file",
+        %{
+          "view-file-id" => view_file_id,
+          "view-filename" => view_filename,
+          "file-viewer-id" => file_viewer_id
+        },
+        socket
+      ) do
+    {:noreply,
+     assign(socket, :view_file_id, view_file_id)
+     |> assign(:view_filename, view_filename)
+     |> push_event("daisy:modal:show", %{id: file_viewer_id})}
   end
 
   def handle_info({:pubsub, {action_user, event, item}}, socket) do
